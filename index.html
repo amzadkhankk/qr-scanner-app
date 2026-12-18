@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#14532d">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
 <title>QR Scanner & Generator</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -340,17 +340,18 @@ function downloadQR(){
  if(!url){alert("पहले Generate QR दबाएँ।");return;}
  const w=window.open();
  if(!w){alert("Popup allow करें और फिर कोशिश करें।");return;}
- w.document.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Save QR</title></head><body style="margin:0;padding:20px;text-align:center;font-family:Arial"><p>QR image पर long-press करके Save image चुनें।</p><img src="'+url+'" style="width:90%;max-width:400px;height:auto"><script>
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("Service worker registration failed", err))); }
-</script>
-</body></html>');
+ w.document.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Save QR</title></head><body style="margin:0;padding:20px;text-align:center;font-family:Arial"><p>QR image पर long-press करके Save image चुनें।</p><img src="'+url+'" style="width:90%;max-width:400px;height:auto"></body></html>');
  w.document.close();
 }
 renderGeneratorFields();
 showHistory();
 </script>
 <script>
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("Service worker registration failed", err))); }
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", () => {
+  navigator.serviceWorker.register("./sw.js").catch(err => console.log("Service worker registration failed", err));
+ });
+}
 </script>
 </body>
 </html>
