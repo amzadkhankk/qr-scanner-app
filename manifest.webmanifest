@@ -4,6 +4,7 @@
   "name": "Scanner by Amzad",
   "short_name": "Scanner",
   "description": "QR Scanner and Generator by Amzad",
+  "categories": ["utilities", "productivity", "business"],
   "start_url": "/qr-scanner-app/",
   "scope": "/qr-scanner-app/",
   "display": "standalone",
