@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14532d">
+<title>QR Scanner & Generator</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--green:#14532d;--green2:#166534;--bg:#f3f6f4;--card:#fff;--text:#17231b;--muted:#647067;--border:#dce5de;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial, sans-serif}
+header{background:var(--green);color:white;padding:20px 16px;text-align:center}
+header h1{font-size:23px;margin:0 0 6px}
+header p{margin:0;font-size:13px;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;border:1px solid var(--border);background:white;color:var(--green);padding:12px 8px;border-radius:10px;font-weight:bold}
+.tabs button.active{background:var(--green);color:white;border-color:var(--green)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:14px;box-shadow:0 2px 8px #183d2510}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:15px;margin:15px 0 8px}
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5ce;border-radius:9px;font-size:15px;background:white;color:var(--text)}
+textarea{min-height:78px;resize:vertical}
+button.action{border:0;background:var(--green2);color:white;border-radius:9px;padding:11px 14px;font-size:14px;font-weight:bold;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#e7efe9;color:var(--green)}
+button.danger{background:#b42318;color:white}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+#reader{width:100%;overflow:hidden;border-radius:10px}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:11px;border-radius:8px;min-height:42px}
+#resultType{font-weight:bold;color:var(--green);font-size:14px;margin-bottom:8px}
+#openWebsite{display:none}
+.history-item{border:1px solid var(--border);border-radius:10px;padding:10px;margin:9px 0;overflow-wrap:anywhere}
+.history-item p{white-space:pre-wrap;margin:0 0 6px}
+.history-item small{display:block;color:var(--muted);margin-bottom:8px}
+#qrcode{display:flex;justify-content:center;align-items:center;min-height:20px;margin:14px auto}
+#qrcode img,#qrcode canvas{max-width:100%;height:auto}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.hidden{display:none!important}
+.status{font-size:13px;color:var(--muted);margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 24px}
+</style>
+</head>
+<body>
+<header>
+ <h1>QR Scanner & Generator</h1>
+ <p>स्कैन करें • QR बनाएँ • History सुरक्षित रखें</p>
+</header>
+<main>
+ <div class="tabs">
+  <button id="scanTab" class="active" onclick="showSection('scan')">QR Scanner</button>
+  <button id="generateTab" onclick="showSection('generate')">QR Generator</button>
+  <button id="historyTab" onclick="showSection('history')">History</button>
+ </div>
+
+ <section id="scanSection">
+  <div class="card">
+   <h2>QR Code Scan करें</h2>
+   <div id="reader"></div>
+   <div class="row">
+    <button class="action" onclick="startCamera()">Camera चालू करें</button>
+    <button class="action secondary" onclick="stopCamera()">Camera बंद करें</button>
+   </div>
+   <label for="qrFile">Gallery से QR Image चुनें</label>
+   <input id="qrFile" type="file" accept="image/*" onchange="scanImage(event)">
+   <div id="scanStatus" class="status">Camera चलाने के लिए अनुमति दें।</div>
+  </div>
+  <div class="card">
+   <h2>Scan Result</h2>
+   <div id="resultType">QR Type: —</div>
+   <div id="result">अभी कोई QR स्कैन नहीं हुआ।</div>
+   <div class="row">
+    <button class="action secondary" onclick="copyResult()">Copy Result</button>
+    <button id="openWebsite" class="action" onclick="openWebsite()">Open Website</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="generateSection" class="hidden">
+  <div class="card">
+   <h2>अपना QR Code बनाएँ</h2>
+   <label for="qrType">QR का प्रकार चुनें</label>
+   <select id="qrType" onchange="renderGeneratorFields()">
+    <option value="text">Plain Text</option>
+    <option value="url">Website URL</option>
+    <option value="wifi">Wi-Fi Network</option>
+    <option value="contact">Contact Card</option>
+    <option value="phone">Phone Number</option>
+    <option value="email">Email Address</option>
+    <option value="sms">SMS Message</option>
+    <option value="location">Location</option>
+   </select>
+   <div id="generatorFields"></div>
+   <button class="action" onclick="generateQR()">Generate QR</button>
+   <button class="action secondary" onclick="downloadQR()">Download QR</button>
+   <div id="qrcode"></div>
+   <div id="generatorStatus" class="status"></div>
+   <p class="note">QR बनाने के बाद Download QR दबाएँ। खुली हुई image पर Chrome में long-press करके Save image चुनें।</p>
+  </div>
+ </section>
+
+ <section id="historySection" class="hidden">
+  <div class="card">
+   <h2>Scan History</h2>
+   <input id="searchHistory" type="search" placeholder="History में खोजें..." oninput="showHistory()">
+   <div class="row">
+    <button class="action secondary" onclick="showHistory()">Refresh</button>
+    <button class="action danger" onclick="clearHistory()">Clear History</button>
+   </div>
+   <div id="history"></div>
+   <p class="note">अधिकतम 50 अलग-अलग QR परिणाम इस डिवाइस के browser में सेव होते हैं।</p>
+  </div>
+ </section>
+ <footer>आपका डेटा इसी डिवाइस के browser में रहता है।</footer>
+</main>
+
+<script>
+let lastData = "";
+let html5QrCode = null;
+let cameraRunning = false;
+let generatedDataUrl = "";
+
+function showSection(name){
+ document.getElementById("scanSection").classList.toggle("hidden",name!=="scan");
+ document.getElementById("generateSection").classList.toggle("hidden",name!=="generate");
+ document.getElementById("historySection").classList.toggle("hidden",name!=="history");
+ document.getElementById("scanTab").classList.toggle("active",name==="scan");
+ document.getElementById("generateTab").classList.toggle("active",name==="generate");
+ document.getElementById("historyTab").classList.toggle("active",name==="history");
+ if(name==="history") showHistory();
+}
+
+function detectQRType(data){
+ const s=data.trim();
+ if(/^https?:\/\//i.test(s)) return "Website URL";
+ if(/^WIFI:/i.test(s)) return "Wi-Fi Network";
+ if(/^BEGIN:VCARD/i.test(s) || /^MECARD:/i.test(s)) return "Contact Card";
+ if(/^tel:/i.test(s)) return "Phone Number";
+ if(/^mailto:/i.test(s)) return "Email Address";
+ if(/^sms:/i.test(s) || /^SMSTO:/i.test(s)) return "SMS Message";
+ if(/^geo:/i.test(s) || /^https?:\/\/maps\./i.test(s)) return "Location";
+ return "Plain Text";
+}
+
+function getHistory(){
+ let history=[];
+ try{history=JSON.parse(localStorage.getItem("qrHistory")||"[]");}catch(e){history=[];}
+ if(!Array.isArray(history)) history=[];
+ return history.map(item=>{
+  if(typeof item==="string") return {data:item,scannedAt:null};
+  return item && typeof item.data==="string" ? item : null;
+ }).filter(Boolean);
+}
+
+function saveResult(data){
+ lastData=data;
+ document.getElementById("resultType").textContent="QR Type: "+detectQRType(data);
+ document.getElementById("result").textContent=data;
+ document.getElementById("openWebsite").style.display=/^https?:\/\//i.test(data.trim())?"inline-block":"none";
+ let history=getHistory();
+ if(!history.some(item=>item.data===data)){
+  history.unshift({data:data,scannedAt:new Date().toISOString()});
+ }
+ history=history.slice(0,50);
+ localStorage.setItem("qrHistory",JSON.stringify(history));
+ showHistory();
+}
+
+function showHistory(){
+ let history=getHistory();
+ const search=(document.getElementById("searchHistory")?.value||"").toLowerCase().trim();
+ let filtered=history.filter(item=>item.data.toLowerCase().includes(search));
+ const container=document.getElementById("history");
+ container.innerHTML="";
+ if(filtered.length===0){
+  container.textContent=history.length?"कोई matching record नहीं मिला।":"अभी History खाली है।";
+  return;
+ }
+ filtered.forEach(item=>{
+  let div=document.createElement("div"); div.className="history-item";
+  let p=document.createElement("p"); p.textContent=item.data;
+  let date=document.createElement("small");
+  date.textContent=item.scannedAt?new Date(item.scannedAt).toLocaleString():"पुराना रिकॉर्ड";
+  let btn=document.createElement("button"); btn.className="action danger"; btn.textContent="Delete";
+  btn.onclick=()=>deleteHistory(item.data);
+  let copy=document.createElement("button"); copy.className="action secondary"; copy.textContent="Copy";
+  copy.onclick=()=>copyText(item.data);
+  div.append(p,date,btn,copy); container.appendChild(div);
+ });
+}
+
+function deleteHistory(data){
+ localStorage.setItem("qrHistory",JSON.stringify(getHistory().filter(item=>item.data!==data)));
+ showHistory();
+}
+function clearHistory(){
+ if(confirm("क्या आप पूरी Scan History मिटाना चाहते हैं?")){
+  localStorage.removeItem("qrHistory"); showHistory();
+ }
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);alert("Copied!");}
+ catch(e){alert("Copy नहीं हो पाया। Result को long-press करके copy करें।");}
+}
+function copyResult(){
+ if(lastData) copyText(lastData);
+ else alert("पहले QR scan करें।");
+}
+function openWebsite(){
+ if(/^https?:\/\//i.test(lastData.trim())) window.open(lastData.trim(),"_blank","noopener");
+}
+
+async function startCamera(){
+ if(cameraRunning){document.getElementById("scanStatus").textContent="Camera पहले से चालू है।";return;}
+ if(typeof Html5Qrcode==="undefined"){document.getElementById("scanStatus").textContent="Scanner library load नहीं हुई। Internet चालू करके page refresh करें।";return;}
+ try{
+  html5QrCode=new Html5Qrcode("reader");
+  await html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:250,height:250}},text=>{
+   saveResult(text);
+   document.getElementById("scanStatus").textContent="QR सफलतापूर्वक scan हुआ।";
+  },()=>{});
+  cameraRunning=true;
+  document.getElementById("scanStatus").textContent="Camera चालू है। QR को box के अंदर रखें।";
+ }catch(e){
+  document.getElementById("scanStatus").textContent="Camera शुरू नहीं हुआ: "+(e.message||e)+" — Chrome में camera permission दें और HTTPS/local file context जाँचें।";
+ }
+}
+async function stopCamera(){
+ if(html5QrCode && cameraRunning){
+  try{await html5QrCode.stop();await html5QrCode.clear();}catch(e){}
+  cameraRunning=false; html5QrCode=null;
+ }
+ document.getElementById("scanStatus").textContent="Camera बंद है।";
+}
+async function scanImage(event){
+ const file=event.target.files[0]; if(!file)return;
+ if(typeof Html5Qrcode==="undefined"){alert("Scanner library load नहीं हुई। Internet चालू करें।");return;}
+ try{
+  const scanner=new Html5Qrcode("reader");
+  const text=await scanner.scanFile(file,true);
+  saveResult(text);
+  document.getElementById("scanStatus").textContent="Gallery image से QR scan हो गया।";
+ }catch(e){
+  document.getElementById("scanStatus").textContent="इस image में QR नहीं मिला या image साफ़ नहीं है।";
+ }finally{event.target.value="";}
+}
+
+function renderGeneratorFields(){
+ const type=document.getElementById("qrType").value;
+ const box=document.getElementById("generatorFields");
+ const fields={
+  text:[["Text","text","अपना text लिखें"]],
+  url:[["Website URL","url","https://example.com"]],
+  wifi:[["Wi-Fi Name (SSID)","ssid","Wi-Fi का नाम"],["Password","password","Wi-Fi password"],["Security","security","WPA"]],
+  contact:[["Name","name","पूरा नाम"],["Phone","phone","मोबाइल नंबर"],["Email","email","ईमेल"],["Organization","org","कंपनी / संस्था"]],
+  phone:[["Phone Number","phone","मोबाइल नंबर"]],
+  email:[["Email Address","email","name@example.com"],["Subject","subject","विषय"],["Message","message","संदेश"]],
+  sms:[["Phone Number","phone","मोबाइल नंबर"],["Message","message","SMS संदेश"]],
+  location:[["Latitude","lat","उदाहरण: 26.1234"],["Longitude","lon","उदाहरण: 75.1234"]]
+ };
+ box.innerHTML="";
+ (fields[type]||[]).forEach(([label,id,placeholder])=>{
+  const wrap=document.createElement("div");
+  const l=document.createElement("label");l.textContent=label;l.htmlFor="f_"+id;
+  let input;
+  if(["message","text"].includes(id)){input=document.createElement("textarea");}
+  else{input=document.createElement("input");input.type=id==="password"?"text":id==="email"?"email":"text";}
+  input.id="f_"+id;input.placeholder=placeholder;
+  wrap.append(l,input);box.appendChild(wrap);
+ });
+ if(type==="wifi"){
+  const sel=document.createElement("select");sel.id="f_hidden";
+  sel.innerHTML='<option value="false">Visible network</option><option value="true">Hidden network</option>';
+  const l=document.createElement("label");l.textContent="Network visibility";
+  box.append(l,sel);
+ }
+}
+function val(id){return document.getElementById("f_"+id)?.value.trim()||"";}
+function escapeQR(s){return s.replace(/([\\;,":])/g,"\\$1");}
+function buildQRData(){
+ const type=document.getElementById("qrType").value;
+ if(type==="text") return val("text");
+ if(type==="url"){
+  let u=val("url"); if(u && !/^https?:\/\//i.test(u))u="https://"+u; return u;
+ }
+ if(type==="wifi"){
+  const ssid=val("ssid"),password=val("password"),security=document.getElementById("f_security")?.value||"WPA";
+  if(!ssid)throw Error("Wi-Fi Name भरें।");
+  return "WIFI:T:"+security+";S:"+escapeQR(ssid)+";P:"+escapeQR(password)+";H:"+(val("hidden")==="true"?"true":"false")+";;";
+ }
+ if(type==="contact"){
+  const name=val("name"),phone=val("phone"),email=val("email"),org=val("org");
+  if(!name && !phone && !email)throw Error("कम से कम Name, Phone या Email भरें।");
+  return "BEGIN:VCARD\nVERSION:3.0\nN:"+name+"\nFN:"+name+"\nORG:"+org+"\nTEL:"+phone+"\nEMAIL:"+email+"\nEND:VCARD";
+ }
+ if(type==="phone"){if(!val("phone"))throw Error("Phone Number भरें।");return "tel:"+val("phone");}
+ if(type==="email"){
+  if(!val("email"))throw Error("Email Address भरें।");
+  return "mailto:"+val("email")+"?subject="+encodeURIComponent(val("subject"))+"&body="+encodeURIComponent(val("message"));
+ }
+ if(type==="sms"){
+  if(!val("phone"))throw Error("Phone Number भरें।");
+  return "SMSTO:"+val("phone")+":"+val("message");
+ }
+ if(type==="location"){
+  const lat=val("lat"),lon=val("lon");
+  if(!lat||!lon||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)throw Error("सही Latitude और Longitude भरें।");
+  return "geo:"+lat+","+lon;
+ }
+ return "";
+}
+function generateQR(){
+ try{
+  const data=buildQRData();
+  if(!data)throw Error("कृपया जानकारी भरें।");
+  if(typeof QRCode==="undefined")throw Error("QR library load नहीं हुई। Internet चालू करके refresh करें।");
+  const box=document.getElementById("qrcode");box.innerHTML="";
+  new QRCode(box,{text:data,width:300,height:300,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+  document.getElementById("generatorStatus").textContent="QR तैयार है।";
+  generatedDataUrl="";
+  setTimeout(()=>{
+   const canvas=box.querySelector("canvas");
+   const img=box.querySelector("img");
+   try{generatedDataUrl=canvas?canvas.toDataURL("image/png"):(img?img.src:"");}catch(e){}
+  },250);
+ }catch(e){alert(e.message||"QR नहीं बन पाया।");}
+}
+function downloadQR(){
+ const box=document.getElementById("qrcode");
+ const canvas=box.querySelector("canvas");
+ const img=box.querySelector("img");
+ let url="";
+ try{url=canvas?canvas.toDataURL("image/png"):(img?img.src:generatedDataUrl);}catch(e){}
+ if(!url){alert("पहले Generate QR दबाएँ।");return;}
+ const w=window.open();
+ if(!w){alert("Popup allow करें और फिर कोशिश करें।");return;}
+ w.document.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Save QR</title></head><body style="margin:0;padding:20px;text-align:center;font-family:Arial"><p>QR image पर long-press करके Save image चुनें।</p><img src="'+url+'" style="width:90%;max-width:400px;height:auto"></body></html>');
+ w.document.close();
+}
+renderGeneratorFields();
+showHistory();
+</script>
+</body>
+</html>
