@@ -1,8 +1,9 @@
+
 {
   "id": "/qr-scanner-app/",
-  "name": "QR Scanner & Generator",
-  "short_name": "QR Scanner",
-  "description": "QR code scan, create and history",
+  "name": "Scanner by Amzad",
+  "short_name": "Scanner",
+  "description": "QR Scanner and Generator by Amzad",
   "start_url": "/qr-scanner-app/",
   "scope": "/qr-scanner-app/",
   "display": "standalone",
@@ -10,7 +11,17 @@
   "background_color": "#f3f6f4",
   "theme_color": "#14532d",
   "icons": [
-    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
-    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+    {
+      "src": "/qr-scanner-app/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/qr-scanner-app/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
